@@ -1,0 +1,140 @@
+Question 7.24
+
+MariaDB [Projects]> SET FOREIGN_KEY_CHECKS = 0;
+Query OK, 0 rows affected (0.016 sec)
+
+MariaDB [Projects]> create table Department(deptNo int primary key,deptName varchar(50) not null,mgrEmpNo varchar(5),foreign key(mgrEmpNo) references Employee(empNo));
+Query OK, 0 rows affected (0.019 sec)
+
+MMariaDB [Projects]> create table Employee(empNo varchar(5) primary key,fName varchar(30) not null,lName varchar(30), address varchar(100),DOB date,sex char(1) check (sex in ('M','F')),position Varchar(25) check (position in ('Manager','Team Leader','Analyst','Software Developer')),deptNo int, foreign key (deptNo) references Department(deptNo));
+Query OK, 0 rows affected (0.040 sec)
+
+MariaDB [Projects]> create table Project(projNo varchar(5) primary key,projName varchar(100),deptNo int,foreign key (deptNo) references Department(deptNo));
+Query OK, 0 rows affected (0.038 sec)
+
+MariaDB [Projects]> create table WorksOn(empNo varchar(5) not null,projNo varchar(5) not null,dateWorked date not null,hoursWorked int check(hoursWorked between 0 and 40),foreign key (empNo) references Employee(empNo),foreign key(projNo) references Project(projNo),primary key(empNo,projNo,dateWorked));
+Query OK, 0 rows affected (0.037 sec)
+
+MariaDB [Projects]> SET FOREIGN_KEY_CHECKS = 1;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [Projects]> INSERT INTO Department (deptNo, deptName, mgrEmpNo) VALUES (10, 'Information Technology', NULL), (20, 'Human Resources', NULL);
+Query OK, 2 rows affected (0.030 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+MariaDB [Projects]> INSERT INTO Employee (empNo, fName, lName, address, DOB, sex, position, deptNo) VALUES
+    -> ('E1', 'Alice', 'Smith', '123 Tech Ln', '1985-05-15', 'F', 'Manager', 10),
+    -> ('E2', 'Bob', 'Jones', '456 People Rd', '1982-08-22', 'M', 'Manager', 20),
+    -> ('E3', 'Charlie', 'White', '789 Code St', '1990-11-02', 'M', 'Software Developer', 10),
+    -> ('E4', 'Diana', 'Brown', '321 Lead Ave', '1988-03-10', 'F', 'Team Leader', 10),
+    -> ('E5', 'Eve', 'Davis', '654 Data Blvd', '1993-07-25', 'F', 'Analyst', 10),
+    -> ('E6', 'Frank', 'Miller', '987 Dev Ct', '1995-12-12', 'M', 'Software Developer', 10),
+    -> ('E7', 'Grace', 'Wilson', '147 Help Way', '1992-04-18', 'F', 'Analyst', 20),
+    -> ('E8', 'Hank', 'Moore', '258 Guide Pl', '1986-09-30', 'M', 'Team Leader', 20),
+    -> ('E9', 'Ivy', 'Taylor', '369 Hire Dr', '1989-01-20', 'F', 'Analyst', 20),
+    -> ('E10', 'Jack', 'Anderson', '741 Build Rd', '1996-06-05', 'M', 'Software Developer', 10);
+Query OK, 10 rows affected (0.030 sec)
+Records: 10  Duplicates: 0  Warnings: 0
+
+MariaDB [Projects]> UPDATE Department SET mgrEmpNo = 'E1' WHERE deptNo = 10;
+Query OK, 1 row affected (0.030 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+MariaDB [Projects]> UPDATE Department SET mgrEmpNo = 'E2' WHERE deptNo = 20;
+Query OK, 1 row affected (0.026 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+MariaDB [Projects]> INSERT INTO Project (projNo, projName, deptNo) VALUES ('SCCS', 'Cloud Migration', 10), ('P2', 'Recruiting App', 20);
+Query OK, 2 rows affected (0.027 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+MariaDB [Projects]> INSERT INTO WorksOn (empNo, projNo, dateWorked, hoursWorked) VALUES
+    -> ('E1', 'SCCS', '2026-06-20', 15),
+    -> ('E3', 'SCCS', '2026-06-21', 40),
+    -> ('E4', 'SCCS', '2026-06-22', 35),
+    -> ('E5', 'SCCS', '2026-06-23', 20),
+    -> ('E6', 'SCCS', '2026-06-24', 40),
+    -> ('E10', 'SCCS', '2026-06-25', 30),
+    -> ('E2', 'P2', '2026-06-20', 10),
+    -> ('E7', 'P2', '2026-06-21', 25),
+    -> ('E8', 'P2', '2026-06-22', 35),
+    -> ('E9', 'P2', '2026-06-23', 15);
+Query OK, 10 rows affected (0.028 sec)
+Records: 10  Duplicates: 0  Warnings: 0
+
+Question 7.25
+MariaDB [Projects]> create view FemaleManagedProjects as select p.projNo,p.projName,p.deptNo,e.fName,e.lName from Project p join Department d on p.deptNo = d.deptNo join employee e on d.mgrEmpNo = e.empNo where e.sex = 'F' order by p.projNo;
+Query OK, 0 rows affected (0.048 sec)
+
+Question 7.26
+MariaDB [Projects]> create view TestView as select e.empNo,e.fName,e.lName,p.projName,w.hoursWorked from Employee e join WorksOn w on w.empNo = e.empNo join Project p on p.projNo = w.projNo;
+Query OK, 0 rows affected (0.010 sec)
+
+Question 7.27
+MariaDB [Projects]> CREATE VIEW EmpProject(empNo, projNo, totalHours) AS SELECT w.empNo, w.projNo, SUM(hoursWorked) FROM Employee e, Project p, WorksOn w WHERE e.empNo = w.empNo AND p.projNo = w.projNo GROUP BY w.empNo, w.projNo;
+Query OK, 0 rows affected (0.037 sec)
+
+MariaDB [Projects]> SELECT * FROM EmpProject;
++-------+--------+------------+
+| empNo | projNo | totalHours |
++-------+--------+------------+
+| E1    | SCCS   |         15 |
+| E10   | SCCS   |         30 |
+| E2    | P2     |         10 |
+| E3    | SCCS   |         40 |
+| E4    | SCCS   |         35 |
+| E5    | SCCS   |         20 |
+| E6    | SCCS   |         40 |
+| E7    | P2     |         25 |
+| E8    | P2     |         35 |
+| E9    | P2     |         15 |
++-------+--------+------------+
+10 rows in set (0.035 sec)
+
+MariaDB [Projects]> SELECT projNo FROM EmpProject WHERE projNo = 'SCCS';
++--------+
+| projNo |
++--------+
+| SCCS   |
+| SCCS   |
+| SCCS   |
+| SCCS   |
+| SCCS   |
+| SCCS   |
++--------+
+6 rows in set (0.027 sec)
+
+
+MariaDB [Projects]> SELECT COUNT(projNo) FROM EmpProject WHERE empNo = 'E1';
++---------------+
+| COUNT(projNo) |
++---------------+
+|             1 |
++---------------+
+1 row in set (0.002 sec)
+
+MariaDB [Projects]> SELECT empNo, totalHours FROM EmpProject GROUP BY empNo;
++-------+------------+
+| empNo | totalHours |
++-------+------------+
+| E1    |         15 |
+| E10   |         30 |
+| E2    |         10 |
+| E3    |         40 |
+| E4    |         35 |
+| E5    |         20 |
+| E6    |         40 |
+| E7    |         25 |
+| E8    |         35 |
+| E9    |         15 |
++-------+------------+
+10 rows in set (0.002 sec)
+
+Question 7.28 
+
+In order to mantain the ExpensiveParts when Part changes there are two methods, one is
+to drop the current view and re execute the SELECT query against the base table. 
+Another method would involve calculated the rows that were changed in the Part table and only applying those
+changes to the materialized view. In order to mantain view without accessing the base table, the
+view has to be redefined to store count of the duplicates instead of using the DISTINCT keyword.
+
